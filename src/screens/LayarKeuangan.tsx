@@ -3,9 +3,20 @@
 
 import { useState } from 'react'
 import { useToko } from '../state/toko'
-import { Bilah, Kaca, Kosong, Tanda, IsianPilih, IsianTeks, IsianUang } from '../components/dasar'
+import {
+  Bilah,
+  Donat,
+  Jalur,
+  Kartu,
+  Kosong,
+  Lencana,
+  IsianPilih,
+  IsianTeks,
+  IsianUang,
+} from '../components/dasar'
+import { IkonDompet, IkonOrang } from '../components/ikon'
 import { Lembar } from '../components/Lembar'
-import { hariIni, persen, tanggalPendek, uang, uangPendek } from '../lib/format'
+import { hariIni, tanggalPendek, uang, uangPendek } from '../lib/format'
 import {
   anggaranTotal,
   belanjaBahan,
@@ -26,7 +37,8 @@ type Dialog =
   | { jenis: 'pembeli'; isi: Pembeli; baru: boolean }
   | { jenis: 'lainnya'; isi: Lainnya; baru: boolean }
 
-const WARNA = ['#5b9cff', '#d98f4f', '#4ec98a', '#b48ead', '#e0c15a', '#6ba8e0', '#c08a5a', '#9b8cf0']
+// Warna kategori: cerah tapi tetap terbaca di tema terang maupun gelap.
+const WARNA = ['#3a63f3', '#12a87a', '#f5881f', '#7c5cf5', '#0ea5b7', '#e14b4b', '#e8b008', '#2b7fd4']
 
 export function LayarKeuangan() {
   const { db, simpan, hapus, beriTahu } = useToko()
@@ -40,6 +52,15 @@ export function LayarKeuangan() {
   const kategori = ringkasKategori(db)
   const pembeli = ringkasPembeli(db)
   const lainnya = hidup(db.lainnya).sort((a, b) => b.tanggal.localeCompare(a.tanggal))
+  // Potongan donat: kategori yang benar-benar sudah makan uang, plus upah.
+  const potongan = [
+    ...kategori
+      .filter((k) => k.terpakai > 0)
+      .sort((a, b) => b.terpakai - a.terpakai)
+      .slice(0, 6)
+      .map((k) => ({ nama: k.kategori.nama, nilai: k.terpakai, warna: k.kategori.warna })),
+    ...(totalUpah(db) > 0 ? [{ nama: 'Upah pekerja', nilai: totalUpah(db), warna: '#7c5cf5' }] : []),
+  ].sort((a, b) => b.nilai - a.nilai)
   const jumlahAnggaranKategori = kategori.reduce((s, k) => s + k.anggaran, 0)
   const selisihAnggaran = anggaran - jumlahAnggaranKategori
 
@@ -52,42 +73,76 @@ export function LayarKeuangan() {
           <h1>Keuangan</h1>
           <p className="sub">{uang(keluar)} keluar dari {uang(anggaran)}</p>
         </div>
-        <button className="tombol" onClick={() => setDialog({ jenis: 'proyek' })}>
+        <button className="tombol tombol-utama" onClick={() => setDialog({ jenis: 'proyek' })}>
+          <IkonDompet />
           Atur anggaran
         </button>
       </header>
 
-      <Kaca>
-        <div className="baris-antara">
-          <div className="label">Sisa</div>
-          <Tanda nada={rasio > 1 ? 'jebol' : rasio >= 0.75 ? 'waspada' : 'aman'}>{persen(rasio)} terpakai</Tanda>
+      <Kartu className="sorot">
+        <div className="label">Sisa</div>
+        <div className="angka-besar">{uang(sisa)}</div>
+        <div style={{ marginTop: 8 }}>
+          <Jalur
+            nama="Terpakai"
+            rasio={rasio}
+            nada={rasio > 1 ? 'jebol' : rasio >= 0.75 ? 'waspada' : 'biaya'}
+          />
         </div>
-        <div className="angka-besar" style={{ color: sisa < 0 ? 'var(--bahaya)' : undefined }}>
-          {uang(sisa)}
-        </div>
-        <Bilah rasio={rasio} status={rasio > 1 ? 'jebol' : rasio >= 0.75 ? 'waspada' : 'aman'} label="Anggaran" />
-        <div className="petak petak-auto" style={{ marginTop: 14 }}>
+        <div className="sorot-petak">
           <div>
             <div className="label">Bahan</div>
-            <div className="tabular">{uangPendek(belanjaBahan(db))}</div>
+            <div className="angka">{uangPendek(belanjaBahan(db))}</div>
           </div>
           <div>
             <div className="label">Upah</div>
-            <div className="tabular">{uangPendek(totalUpah(db))}</div>
+            <div className="angka">{uangPendek(totalUpah(db))}</div>
           </div>
           <div>
             <div className="label">Lainnya</div>
-            <div className="tabular">{uangPendek(totalLainnya(db))}</div>
+            <div className="angka">{uangPendek(totalLainnya(db))}</div>
           </div>
         </div>
-      </Kaca>
+      </Kartu>
+
+      {/* Ke mana uangnya pergi */}
+      {keluar > 0 && potongan.length ? (
+        <Kartu>
+          <div className="kepala-kartu">
+            <h2>Ke mana uangnya pergi</h2>
+            <span className="bantuan">{uangPendek(keluar)} total</span>
+          </div>
+          <div className="baris" style={{ gap: 'var(--sela-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+            <Donat
+              data={potongan}
+              tengah={
+                <>
+                  <span className="angka" style={{ fontSize: '1rem' }}>
+                    {potongan[0] ? Math.round((potongan[0].nilai / keluar) * 100) : 0}%
+                  </span>
+                  <span className="kecil">{potongan[0]?.nama ?? ''}</span>
+                </>
+              }
+            />
+            <div className="legenda" style={{ flex: 1, minWidth: 180 }}>
+              {potongan.map((p) => (
+                <div key={p.nama} className="baris-legenda">
+                  <span className="titik-warna" style={{ background: p.warna }} />
+                  <span className="nama">{p.nama}</span>
+                  <span className="tabular lembut">{uangPendek(p.nilai)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Kartu>
+      ) : null}
 
       {/* Anggaran per kategori */}
-      <Kaca>
+      <Kartu>
         <div className="baris-antara">
           <h2>Anggaran per kategori</h2>
           <button
-            className="tombol tombol-kecil"
+            className="tombol-teks"
             onClick={() =>
               setDialog({
                 jenis: 'kategori',
@@ -141,14 +196,14 @@ export function LayarKeuangan() {
             </button>
           ))}
         </div>
-      </Kaca>
+      </Kartu>
 
       {/* Pembeli dan uang titipan */}
-      <Kaca>
+      <Kartu>
         <div className="baris-antara">
           <h2>Pembeli dan uang titipan</h2>
           <button
-            className="tombol tombol-kecil"
+            className="tombol-teks"
             onClick={() =>
               setDialog({
                 jenis: 'pembeli',
@@ -173,14 +228,17 @@ export function LayarKeuangan() {
                   if (asli) setDialog({ jenis: 'pembeli', isi: asli, baru: false })
                 }}
               >
-                <span style={{ minWidth: 0, flex: 1 }}>
+                <span className="chip kecil ungu">
+                  <IkonOrang />
+                </span>
+                <span className="isi-baris">
                   <span className="utama" style={{ display: 'block' }}>{p.nama}</span>
-                  <span className="lembut">{p.peran} · terpakai {uangPendek(p.terpakai)}</span>
+                  <span className="bantuan">{p.peran} &middot; terpakai {uangPendek(p.terpakai)}</span>
                 </span>
                 {p.titipanMasuk > 0 ? (
-                  <Tanda nada={p.sisa < 0 ? 'jebol' : 'aman'}>
+                  <Lencana nada={p.sisa < 0 ? 'jebol' : 'aman'}>
                     sisa {uangPendek(p.sisa)}
-                  </Tanda>
+                  </Lencana>
                 ) : (
                   <span className="bantuan">tanpa titipan</span>
                 )}
@@ -188,14 +246,14 @@ export function LayarKeuangan() {
             ))}
           </div>
         )}
-      </Kaca>
+      </Kartu>
 
       {/* Pengeluaran lain */}
-      <Kaca>
+      <Kartu>
         <div className="baris-antara">
           <h2>Pengeluaran lain</h2>
           <button
-            className="tombol tombol-kecil"
+            className="tombol-teks"
             onClick={() =>
               setDialog({
                 jenis: 'lainnya',
@@ -227,7 +285,7 @@ export function LayarKeuangan() {
             ))}
           </div>
         ) : null}
-      </Kaca>
+      </Kartu>
 
       {/* ---- Dialog ---- */}
 
@@ -553,7 +611,7 @@ function BahanKategori({ kategoriId }: { kategoriId: string }) {
         <input
           value={nama}
           placeholder="Nama bahan baru"
-          style={{ flex: 1, minHeight: 44, padding: '10px 12px', borderRadius: 14, border: '1px solid var(--kaca-tepi)', background: 'rgba(7,11,20,0.5)' }}
+          style={{ flex: 1 }}
           onChange={(e) => setNama(e.target.value)}
         />
         <button

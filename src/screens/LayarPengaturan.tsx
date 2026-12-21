@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useToko } from '../state/toko'
-import { Kaca, Tanda, IsianTeks, IsianPilih } from '../components/dasar'
+import { Kartu, Tanda, IsianTeks, IsianPilih } from '../components/dasar'
 import { sinkron, tarikFotoHilang, ujiSambungan } from '../lib/sinkron'
 import {
   HALAMAN_KUNCI,
@@ -107,7 +107,7 @@ export function LayarPengaturan() {
         </div>
       </header>
 
-      <Kaca>
+      <Kartu>
         <h2>Perangkat ini dipakai sebagai</h2>
         <div className="pil-bungkus" style={{ marginTop: 10 }}>
           <button
@@ -128,9 +128,9 @@ export function LayarPengaturan() {
         <p className="bantuan" style={{ marginTop: 8 }}>
           Pilihan ini hanya menyesuaikan tampilan, bukan kunci keamanan. Aplikasi ini memang tanpa login.
         </p>
-      </Kaca>
+      </Kartu>
 
-      <Kaca>
+      <Kartu>
         <div className="baris-antara">
           <h2>Scan nota pakai AI</h2>
           <Tanda nada={pengaturan.aiPenyedia === 'mati' ? 'waspada' : 'aman'}>
@@ -185,7 +185,7 @@ export function LayarPengaturan() {
                 </a>
               </p>
               <div className="baris" style={{ flexWrap: 'wrap' }}>
-                <button className="tombol tombol-kecil" onClick={() => setKunciTampak((v) => !v)}>
+                <button className="tombol-teks" onClick={() => setKunciTampak((v) => !v)}>
                   {kunciTampak ? 'Sembunyikan kunci' : 'Tampilkan kunci'}
                 </button>
                 <button
@@ -205,9 +205,9 @@ export function LayarPengaturan() {
             {statusAi}
           </p>
         ) : null}
-      </Kaca>
+      </Kartu>
 
-      <Kaca>
+      <Kartu>
         <div className="baris-antara">
           <h2>Sinkron lewat GitHub</h2>
           <Tanda nada={online ? 'aman' : 'waspada'}>{online ? 'online' : 'tanpa internet'}</Tanda>
@@ -217,6 +217,10 @@ export function LayarPengaturan() {
           tersimpan di perangkat masing-masing, dan pindah data lewat tombol Unduh cadangan.
           Token diisi kalau mau HP ortu dan PC melihat data yang sama: data ditulis sebagai berkas di repo
           privat milikmu, dan tiap sinkron jadi titik pulih kalau ada yang salah hapus.
+        </p>
+        <p className="bantuan" style={{ marginBottom: 12, color: 'var(--merah)' }}>
+          Pakai repo <b>privat</b> khusus data. Jangan arahkan ke repo aplikasinya yang publik, karena
+          nota, foto, dan keuangan akan bisa dibaca siapa saja.
         </p>
 
         <div className="tumpuk">
@@ -244,7 +248,7 @@ export function LayarPengaturan() {
             spellCheck={false}
             onChange={(e) => void ubahPengaturan({ token: e.target.value.trim() })}
           />
-          <button className="tombol tombol-kecil" onClick={() => setTokenTampak((v) => !v)}>
+          <button className="tombol-teks" onClick={() => setTokenTampak((v) => !v)}>
             {tokenTampak ? 'Sembunyikan token' : 'Tampilkan token'}
           </button>
         </div>
@@ -269,9 +273,9 @@ export function LayarPengaturan() {
             Sinkron terakhir {new Date(pengaturan.sinkronTerakhir).toLocaleString('id-ID')}
           </p>
         ) : null}
-      </Kaca>
+      </Kartu>
 
-      <Kaca>
+      <Kartu>
         <h2>Cadangan</h2>
         <p className="bantuan" style={{ margin: '6px 0 12px' }}>
           Simpan satu berkas berisi seluruh catatan. Berguna sebelum mengubah banyak data.
@@ -279,20 +283,22 @@ export function LayarPengaturan() {
         <button className="tombol" onClick={() => void unduhCadangan()}>
           Unduh cadangan
         </button>
-      </Kaca>
+      </Kartu>
 
-      <Kaca>
+      <Kartu>
         <h2>Tampilan</h2>
+        <p className="bantuan" style={{ margin: '6px 0 10px' }}>
+          Terang atau gelap mengikuti setelan HP atau komputer, jadi tidak perlu diatur di sini.
+        </p>
         <label className="baris" style={{ gap: 10, marginTop: 8 }}>
           <input
             type="checkbox"
             checked={pengaturan.kurangiGerak}
-            style={{ width: 22, height: 22 }}
             onChange={(e) => void ubahPengaturan({ kurangiGerak: e.target.checked })}
           />
           <span>Kurangi gerak dan animasi</span>
         </label>
-      </Kaca>
+      </Kartu>
     </>
   )
 }

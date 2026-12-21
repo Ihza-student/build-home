@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import { useToko } from '../state/toko'
-import { Kaca, Kosong, Tanda, IsianTeks, IsianUang } from '../components/dasar'
+import { Kartu, Kosong, IsianTeks, IsianUang } from '../components/dasar'
+import { IkonOrang, IkonTambah } from '../components/ikon'
 import { Lembar } from '../components/Lembar'
 import { hariIni, tanggalRamah, uang, uangPendek } from '../lib/format'
 import { hidup, totalUpah, upahBelumDibayar, upahHariItu } from '../lib/hitung'
@@ -73,16 +74,17 @@ export function LayarPekerja() {
             })
           }
         >
-          Tambah pekerja
+          <IkonTambah />
+          <span className="hanya-lebar">Tambah pekerja</span>
         </button>
       </header>
 
       {belumBayar > 0 ? (
-        <Kaca>
+        <Kartu className="sorot">
           <div className="baris-antara">
             <div>
               <div className="label">Upah belum dibayar</div>
-              <div className="angka-besar" style={{ color: 'var(--waspada)' }}>
+              <div className="angka-besar">
                 {uang(belumBayar)}
               </div>
             </div>
@@ -90,10 +92,10 @@ export function LayarPekerja() {
               Tandai lunas
             </button>
           </div>
-        </Kaca>
+        </Kartu>
       ) : null}
 
-      <Kaca>
+      <Kartu>
         <div className="baris-antara">
           <h2>Absen</h2>
           <input
@@ -101,13 +103,7 @@ export function LayarPekerja() {
             value={tanggal}
             max={hariIni()}
             onChange={(e) => setTanggal(e.target.value)}
-            style={{
-              minHeight: 40,
-              padding: '6px 10px',
-              borderRadius: 12,
-              border: '1px solid var(--kaca-tepi)',
-              background: 'rgba(7,11,20,0.5)',
-            }}
+            style={{ minHeight: 40, width: 'auto' }}
           />
         </div>
         <p className="bantuan" style={{ marginTop: 4 }}>
@@ -120,28 +116,36 @@ export function LayarPekerja() {
             pesan="Tambahkan tukang dan kenek beserta upah hariannya, lalu absen cukup sekali ketuk."
           />
         ) : (
-          <div className="tumpuk" style={{ marginTop: 12 }}>
+          <div style={{ marginTop: 10 }}>
             {pekerja.map((p) => {
               const a = absenHariIni.get(p.id)
               return (
-                <div key={p.id} className="kaca" style={{ padding: 'var(--sela-2)' }}>
+                <div key={p.id} className="baris-pekerja">
                   <div className="baris-antara">
                     <button
                       className="daftar-baris"
                       style={{ minHeight: 'auto', padding: 0, flex: 1 }}
                       onClick={() => setEdit({ isi: p, baru: false })}
                     >
+                      <span className="chip kecil ungu">
+                        <IkonOrang />
+                      </span>
                       <span style={{ minWidth: 0 }}>
                         <span className="utama" style={{ display: 'block' }}>{p.nama}</span>
-                        <span className="lembut">
+                        <span className="bantuan">
                           {p.peran} · {uang(p.upahHarian)} per hari
                         </span>
                       </span>
                     </button>
+                    {/* Uang ditulis sebagai angka, bukan label berwarna. Yang perlu
+                        menonjol cuma kalau upahnya belum dibayar. */}
                     {a && a.upah > 0 ? (
-                      <Tanda nada={a.dibayar ? 'aman' : 'waspada'}>
-                        {a.dibayar ? 'lunas' : uangPendek(a.upah)}
-                      </Tanda>
+                      <span style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <span className="tabular" style={{ display: 'block' }}>{uangPendek(a.upah)}</span>
+                        {/* Huruf kecil, bukan label mencolok: totalnya sudah
+                            diteriakkan di atas, di sini cukup penanda saja. */}
+                        <span className="bantuan">{a.dibayar ? 'lunas' : 'belum dibayar'}</span>
+                      </span>
                     ) : null}
                   </div>
                   <div className="pil-bungkus" style={{ marginTop: 8 }}>
@@ -161,10 +165,10 @@ export function LayarPekerja() {
             })}
           </div>
         )}
-      </Kaca>
+      </Kartu>
 
       {nonAktif.length ? (
-        <Kaca>
+        <Kartu>
           <h2>Tidak aktif</h2>
           <div className="daftar" style={{ marginTop: 6 }}>
             {nonAktif.map((p) => (
@@ -174,7 +178,7 @@ export function LayarPekerja() {
               </button>
             ))}
           </div>
-        </Kaca>
+        </Kartu>
       ) : null}
 
       <Lembar
