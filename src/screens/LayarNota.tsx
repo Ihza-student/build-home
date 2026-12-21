@@ -42,7 +42,7 @@ export function LayarNota() {
         <div>
           <h1>Nota</h1>
           <p className="sub">
-            {daftar.length} nota \u00b7 {uang(totalTampil)} terkunci
+            {daftar.length} nota · {uang(totalTampil)} terkunci
           </p>
         </div>
         <button className="tombol tombol-utama hanya-lebar" onClick={() => bukaBaru(false)}>
@@ -113,8 +113,8 @@ export function LayarNota() {
                       {n.toko || 'Toko tidak tercatat'}
                     </span>
                     <span className="lembut">
-                      {tanggalRamah(n.tanggal)} \u00b7 {k?.nama ?? 'tanpa kategori'}
-                      {p ? ` \u00b7 ${p.nama}` : ''}
+                      {tanggalRamah(n.tanggal)} · {k?.nama ?? 'tanpa kategori'}
+                      {p ? ` · ${p.nama}` : ''}
                     </span>
                   </span>
                   <span style={{ textAlign: 'right' }}>
