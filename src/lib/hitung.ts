@@ -159,6 +159,93 @@ export function ringkasPembeli(db: BasisData): RingkasPembeli[] {
   })
 }
 
+/** Pengeluaran per minggu untuk grafik batang. Minggu terakhir ada di paling kanan. */
+export function pengeluaranMingguan(
+  db: BasisData,
+  banyakMinggu = 8,
+): Array<{ nama: string; nilai: number; mulai: string }> {
+  const hasil: Array<{ nama: string; nilai: number; mulai: string }> = []
+  const nota = notaTerkunci(db)
+  const absensi = hidup(db.absensi)
+  const lain = hidup(db.lainnya)
+
+  const p = (x: number) => String(x).padStart(2, '0')
+  const iso = (d: Date) => `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+
+  const senin = new Date()
+  senin.setHours(0, 0, 0, 0)
+  senin.setDate(senin.getDate() - ((senin.getDay() + 6) % 7))
+
+  for (let i = banyakMinggu - 1; i >= 0; i--) {
+    const mulai = new Date(senin)
+    mulai.setDate(mulai.getDate() - i * 7)
+    const selesai = new Date(mulai)
+    selesai.setDate(selesai.getDate() + 7)
+    const a = iso(mulai)
+    const b = iso(selesai)
+    const dalam = (t: string) => t >= a && t < b
+    const nilai =
+      nota.filter((n) => dalam(n.tanggal)).reduce((s, n) => s + (n.total || 0), 0) +
+      absensi.filter((x) => dalam(x.tanggal)).reduce((s, x) => s + (x.upah || 0), 0) +
+      lain.filter((l) => dalam(l.tanggal)).reduce((s, l) => s + (l.jumlah || 0), 0)
+    hasil.push({ nama: `${mulai.getDate()}/${mulai.getMonth() + 1}`, nilai, mulai: a })
+  }
+  return hasil
+}
+
+export interface HargaBahan {
+  nama: string
+  satuan: string
+  terakhir: number
+  termurah: number
+  termahal: number
+  tokoTermurah: string
+  tanggalTerakhir: string
+  banyakBeli: number
+  /** Selisih harga terakhir terhadap harga termurah yang pernah tercatat. */
+  naikPersen: number
+}
+
+/** Riwayat harga tiap bahan dari seluruh rincian nota terkunci. */
+export function riwayatHarga(db: BasisData): HargaBahan[] {
+  const peta = new Map<
+    string,
+    { satuan: string; catatan: Array<{ harga: number; toko: string; tanggal: string }> }
+  >()
+
+  for (const n of notaTerkunci(db)) {
+    for (const i of n.items) {
+      const nama = (i.namaBahan || '').trim().toLowerCase()
+      if (!nama || !(i.hargaSatuan > 0)) continue
+      const isi = peta.get(nama) ?? { satuan: i.satuan, catatan: [] }
+      isi.catatan.push({ harga: i.hargaSatuan, toko: n.toko || 'toko tidak tercatat', tanggal: n.tanggal })
+      peta.set(nama, isi)
+    }
+  }
+
+  return [...peta.entries()]
+    .map(([nama, isi]) => {
+      const urut = isi.catatan.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal))
+      const harga = urut.map((c) => c.harga)
+      const termurah = Math.min(...harga)
+      const termahal = Math.max(...harga)
+      const terakhir = urut.at(-1)!
+      const murah = urut.find((c) => c.harga === termurah)!
+      return {
+        nama: nama.replace(/\b\w/g, (c) => c.toUpperCase()),
+        satuan: isi.satuan,
+        terakhir: terakhir.harga,
+        termurah,
+        termahal,
+        tokoTermurah: murah.toko,
+        tanggalTerakhir: terakhir.tanggal,
+        banyakBeli: urut.length,
+        naikPersen: termurah > 0 ? (terakhir.harga - termurah) / termurah : 0,
+      }
+    })
+    .sort((a, b) => b.naikPersen - a.naikPersen)
+}
+
 export function upahHariItu(upahHarian: number, kehadiran: 'penuh' | 'setengah' | 'libur'): number {
   if (kehadiran === 'penuh') return upahHarian
   if (kehadiran === 'setengah') return Math.round(upahHarian / 2)
