@@ -3,7 +3,8 @@
 
 import { useState } from 'react'
 import { useToko } from '../state/toko'
-import { Bilah, Kaca, Kosong, Tanda, IsianPilih, IsianTeks } from '../components/dasar'
+import { Bilah, Cincin, Kartu, Kosong, Lencana, IsianPilih, IsianTeks } from '../components/dasar'
+import { IkonTambah } from '../components/ikon'
 import { Lembar } from '../components/Lembar'
 import { bacaAngka, jumlah, persen, uang } from '../lib/format'
 import { hidup, progressKeseluruhan, ringkasTahap } from '../lib/hitung'
@@ -56,21 +57,29 @@ export function LayarProgress() {
           <p className="sub">{adaTarget ? `${persen(total)} dari seluruh pekerjaan` : 'target ukuran belum diisi'}</p>
         </div>
         <button className="tombol tombol-utama" onClick={bukaBaru}>
-          Tambah pekerjaan
+          <IkonTambah />
+          <span className="hanya-lebar">Tambah pekerjaan</span>
         </button>
       </header>
 
       {adaTarget ? (
-        <Kaca>
-          <div className="label">Progress keseluruhan</div>
-          <div className="angka-besar">{persen(total)}</div>
-          <Bilah rasio={total} label="Progress keseluruhan" />
-          <p className="bantuan" style={{ marginTop: 8 }}>
-            Ditimbang dengan anggaran tiap kategori, jadi pekerjaan besar berbobot lebih besar.
-          </p>
-        </Kaca>
+        <Kartu>
+          <div className="baris" style={{ gap: 'var(--sela-3)', alignItems: 'center' }}>
+            <Cincin rasio={total} warna="hijau" label="jadi" />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <h2>Progress keseluruhan</h2>
+              <p className="lembut">
+                {ringkas.filter((r) => r.tahap.targetUkuran > 0 && r.rasioUkuran >= 1).length} dari{' '}
+                {ringkas.filter((r) => r.tahap.targetUkuran > 0).length} pekerjaan selesai
+              </p>
+              <p className="bantuan" style={{ marginTop: 6 }}>
+                Ditimbang dengan anggaran tiap kategori, jadi pekerjaan besar berbobot lebih besar.
+              </p>
+            </div>
+          </div>
+        </Kartu>
       ) : (
-        <Kaca>
+        <Kartu>
           <Kosong
             judul="Isi target ukurannya dulu"
             pesan="Contoh: dinding 180 m², cor lantai 24 m³. Tanpa target, persen tidak bisa dihitung."
@@ -82,17 +91,28 @@ export function LayarProgress() {
               ) : undefined
             }
           />
-        </Kaca>
+        </Kartu>
       )}
 
       {kategori.map((k) => {
         const isi = ringkas.filter((r) => r.tahap.kategoriId === k.id)
         if (!isi.length) return null
+        const berTarget = isi.filter((r) => r.tahap.targetUkuran > 0)
+        const rataKategori = berTarget.length
+          ? berTarget.reduce((s, r) => s + Math.min(1, r.rasioUkuran), 0) / berTarget.length
+          : 0
         return (
-          <Kaca key={k.id}>
-            <div className="baris" style={{ marginBottom: 10 }}>
-              <span className="titik-warna" style={{ background: k.warna }} />
-              <h2>{k.nama}</h2>
+          <Kartu key={k.id}>
+            <div className="kepala-kartu">
+              <div className="baris">
+                <span className="titik-warna" style={{ background: k.warna }} />
+                <h2>{k.nama}</h2>
+              </div>
+              {berTarget.length ? (
+                <Lencana nada={rataKategori >= 1 ? 'aman' : 'info'}>{persen(rataKategori)}</Lencana>
+              ) : (
+                <Lencana nada="waspada">target kosong</Lencana>
+              )}
             </div>
             <div className="daftar">
               {isi.map((r) => (
@@ -107,30 +127,29 @@ export function LayarProgress() {
                 >
                   <span className="baris-antara" style={{ width: '100%' }}>
                     <span className="utama">{r.tahap.nama}</span>
-                    <span className="lembut tabular">
+                    <span className="bantuan tabular">
                       {r.tahap.targetUkuran > 0
                         ? `${jumlah(r.tahap.ukuranTerpasang)} / ${jumlah(r.tahap.targetUkuran)} ${SATUAN_LABEL[r.tahap.satuan]}`
                         : 'target belum diisi'}
                     </span>
                   </span>
-                  <span className="bilah-ganda" style={{ width: '100%' }}>
-                    <Bilah rasio={r.rasioUkuran} label={`Pekerjaan ${r.tahap.nama}`} />
-                    <Bilah
-                      rasio={r.rasioBiaya}
-                      status={r.rasioBiaya > 1 ? 'jebol' : r.rasioBiaya >= 0.75 ? 'waspada' : 'aman'}
-                      label={`Biaya ${r.tahap.nama}`}
-                    />
-                  </span>
-                  <span className="baris-antara" style={{ width: '100%' }}>
-                    <span className="bantuan">
-                      kerja {persen(r.rasioUkuran)} · biaya {uang(r.biaya)}
+                  <Bilah
+                    rasio={r.rasioUkuran}
+                    status={r.biayaMendahului ? 'waspada' : 'kerja'}
+                    label={`Pekerjaan ${r.tahap.nama}`}
+                  />
+                  {r.biaya > 0 || r.biayaMendahului ? (
+                    <span className="baris-antara" style={{ width: '100%' }}>
+                      <span className="bantuan tabular">
+                        {r.biaya > 0 ? `biaya ${uang(r.biaya)}` : 'biaya belum tercatat'}
+                      </span>
+                      {r.biayaMendahului ? <Lencana nada="waspada">biaya mendahului</Lencana> : null}
                     </span>
-                    {r.biayaMendahului ? <Tanda nada="waspada">biaya mendahului</Tanda> : null}
-                  </span>
+                  ) : null}
                 </button>
               ))}
             </div>
-          </Kaca>
+          </Kartu>
         )
       })}
 
