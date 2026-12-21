@@ -1,18 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Build Home">
+  <!-- Ikon mengikuti tampilan v2: kotak biru, garis rumah putih, satu rel progres hijau. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1b2a4a" />
-      <stop offset="1" stop-color="#0b1220" />
-    </linearGradient>
-    <linearGradient id="roof" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7cc4ff" />
-      <stop offset="1" stop-color="#4b8cf5" />
+    <linearGradient id="latar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a63f3" />
+      <stop offset="1" stop-color="#2746c4" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)" />
-  <path d="M256 112 414 232h-46v152a16 16 0 0 1-16 16H160a16 16 0 0 1-16-16V232H98Z" fill="url(#roof)" opacity="0.95" />
-  <rect x="196" y="282" width="120" height="118" rx="14" fill="#0b1220" opacity="0.55" />
-  <rect x="212" y="300" width="88" height="12" rx="6" fill="#cfe4ff" opacity="0.9" />
-  <rect x="212" y="330" width="64" height="12" rx="6" fill="#cfe4ff" opacity="0.7" />
-  <rect x="212" y="360" width="80" height="12" rx="6" fill="#cfe4ff" opacity="0.5" />
+  <rect width="512" height="512" rx="112" fill="url(#latar)" />
+  <g fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M112 244 256 128l144 116" />
+    <path d="M152 232v148h208V232" />
+    <path d="M228 380v-74h56v74" />
+  </g>
+  <rect x="112" y="400" width="288" height="22" rx="11" fill="#ffffff" opacity="0.35" />
+  <rect x="112" y="400" width="176" height="22" rx="11" fill="#2fcf9c" />
 </svg>

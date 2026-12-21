@@ -53,66 +53,46 @@ function encodePng(width, height, rgba) {
   ])
 }
 
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t))
+// Warna sama persis dengan tampilan v2: biru, putih, hijau progres.
+const TINTA = [45, 76, 219] // biru di antara --biru dan --biru-tua
+const KERTAS = [255, 255, 255]
+const OKER = [47, 207, 156] // hijau, rel progres di bawah rumah
 
 function render(size) {
   const px = Buffer.alloc(size * size * 4)
   const s = size / 512 // skala dari rancangan 512x512
-  const put = (x, y, [r, g, b], alpha = 1) => {
+  const put = (x, y, [r, g, b]) => {
+    if (x < 0 || x >= size || y < 0 || y >= size) return
     const i = (y * size + x) * 4
-    const prev = [px[i], px[i + 1], px[i + 2]]
-    const out = mix(prev, [r, g, b], alpha)
-    px[i] = out[0]
-    px[i + 1] = out[1]
-    px[i + 2] = out[2]
-    px[i + 3] = Math.max(px[i + 3], Math.round(alpha * 255))
+    px[i] = r
+    px[i + 1] = g
+    px[i + 2] = b
+    px[i + 3] = 255
   }
-
-  // Latar penuh (maskable: tanpa sudut transparan, biar aman dipotong bulat)
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const t = (x / size + y / size) / 2
-      put(x, y, mix([27, 42, 74], [11, 18, 32], t), 1)
+  const kotak = (x, y, w, h, warna) => {
+    for (let j = Math.floor(y * s); j < Math.ceil((y + h) * s); j++) {
+      for (let i = Math.floor(x * s); i < Math.ceil((x + w) * s); i++) put(i, j, warna)
     }
   }
 
-  // Atap: segitiga dari (256,112) ke (98,232) dan (414,232)
-  const apex = [256 * s, 120 * s]
-  const left = [100 * s, 240 * s]
-  const right = [412 * s, 240 * s]
-  for (let y = Math.floor(apex[1]); y <= Math.ceil(left[1]); y++) {
-    const t = (y - apex[1]) / (left[1] - apex[1])
-    const x0 = apex[0] + (left[0] - apex[0]) * t
-    const x1 = apex[0] + (right[0] - apex[0]) * t
-    for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) {
-      if (x < 0 || x >= size || y < 0 || y >= size) continue
-      put(x, y, mix([124, 196, 255], [75, 140, 245], (x - x0) / Math.max(1, x1 - x0)))
-    }
+  // Latar penuh dan rata (maskable: tanpa sudut transparan, aman dipotong bulat)
+  kotak(0, 0, 512, 512, TINTA)
+
+  // Atap: segitiga penuh dari puncak (256,120) ke (104,244) dan (408,244)
+  const puncak = [256 * s, 120 * s]
+  const kiri = [104 * s, 244 * s]
+  const kanan = [408 * s, 244 * s]
+  for (let y = Math.floor(puncak[1]); y <= Math.ceil(kiri[1]); y++) {
+    const t = (y - puncak[1]) / (kiri[1] - puncak[1])
+    const x0 = puncak[0] + (kiri[0] - puncak[0]) * t
+    const x1 = puncak[0] + (kanan[0] - puncak[0]) * t
+    for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) put(x, y, KERTAS)
   }
 
-  // Badan rumah
-  const body = { x: 148 * s, y: 240 * s, w: 216 * s, h: 152 * s }
-  for (let y = Math.floor(body.y); y < body.y + body.h; y++) {
-    for (let x = Math.floor(body.x); x < body.x + body.w; x++) {
-      if (x < 0 || x >= size || y < 0 || y >= size) continue
-      put(x, y, mix([110, 180, 250], [66, 126, 230], (y - body.y) / body.h))
-    }
-  }
-
-  // Tiga garis "nota" di dalam badan rumah
-  const lines = [
-    { x: 182, y: 282, w: 148 },
-    { x: 182, y: 316, w: 104 },
-    { x: 182, y: 350, w: 124 },
-  ]
-  for (const ln of lines) {
-    for (let y = Math.floor(ln.y * s); y < (ln.y + 16) * s; y++) {
-      for (let x = Math.floor(ln.x * s); x < (ln.x + ln.w) * s; x++) {
-        if (x < 0 || x >= size || y < 0 || y >= size) continue
-        put(x, y, [11, 18, 32], 0.82)
-      }
-    }
-  }
+  // Badan rumah, pintu dilubangi, lalu satu rel oker sebagai alas
+  kotak(152, 236, 208, 148, KERTAS)
+  kotak(228, 306, 56, 78, TINTA)
+  kotak(112, 398, 288, 20, OKER)
 
   return encodePng(size, size, px)
 }
